@@ -6,6 +6,7 @@ import {readdirSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {stripVTControlCharacters} from 'node:util';
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const quick=process.argv.includes('--quick');
@@ -23,8 +24,9 @@ console.log(`語法  ${syntax.length-bad}/${syntax.length} OK`);
 for(const dir of ['tests','v19']){
  let pass=0,fail=0,files=0;
  for(const f of ls(dir,/\.test\.mjs$/)){
-  files++;const r=run(['--test',f]);const out=r.stdout+r.stderr;
-  const p=+(out.match(/ℹ pass (\d+)/)||[0,0])[1],x=+(out.match(/ℹ fail (\d+)/)||[0,1])[1];
+  files++;const r=run(['--test',f]);const out=stripVTControlCharacters(r.stdout+r.stderr);
+  const p=Number(out.match(/^[ℹ#] pass (\d+)$/m)?.[1] ?? 0);
+  const x=Number(out.match(/^[ℹ#] fail (\d+)$/m)?.[1] ?? 1);
   pass+=p;fail+=x;
   if(r.status!==0||x)fails.push(`TEST ${f}\n`+out.split('\n').filter(l=>/✖|Error|expected|actual/.test(l)).slice(0,8).join('\n'));
  }
